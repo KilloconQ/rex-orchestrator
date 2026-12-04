@@ -1,0 +1,1 @@
+--permission-mode auto --disallowedTools 'Bash(git push:*)' 'Bash(git reset --hard:*)' 'Bash(git clean:*)' 'Bash(rm -rf:*)' 'Bash(rm -fr:*)' 'Bash(rm -r *)' 'Bash(rm -R *)'

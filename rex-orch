@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# rex-orch: interactive Claude workers in Rex panes (steer with peek/send). Batch/headless: orch.lua. See SKILL.md.
+set -euo pipefail
+S="${REX_ORCH_DIR:-$HOME/.rex-orch}"
+CLAUDE_BIN="${REX_ORCH_CLAUDE:-$(command -v claude)}"
+CLAUDE_ARGS="${REX_ORCH_CLAUDE_ARGS:-$(cat "$(dirname "$0")/flags")}"
+cmd="${1:-}"; shift || true
+
+case "$cmd" in
+spawn) # spawn NAME DIR PROMPT
+  name=$1 dir=$2 prompt=$3
+  [ -e "$S/$name" ] && { echo "worker '$name' exists (rex-orch clean $name)" >&2; exit 1; }
+  mkdir -p "$S/$name"
+  printf '%s\n\nWhen finished, write a short summary of results to %s/%s/out and then touch %s/%s/done.\n' "$prompt" "$S" "$name" "$S" "$name" > "$S/$name/prompt"
+  # shellcheck disable=SC2016
+  blk=$(rex run --label "$name" -c "$dir" --keep-open --focus=false --json -- \
+    bash -c "$CLAUDE_BIN \"\$(cat '$S/$name/prompt')\" $CLAUDE_ARGS" | jq -er '.block_ids[0]')
+  echo "$blk" > "$S/$name/block"; echo "$dir" > "$S/$name/dir"
+  echo "$name $blk $dir" ;;
+status) # status [NAME...]
+  for n in "${@:-$(ls "$S")}"; do
+    [ -f "$S/$n/done" ] && st=done || st=running
+    echo "$n $st $(cat "$S/$n/dir")"
+  done ;;
+wait) # wait [-t SECS] NAME...
+  t=1800; [ "${1:-}" = -t ] && { t=$2; shift 2; }
+  end=$((SECONDS+t))
+  for n in "$@"; do
+    until [ -f "$S/$n/done" ]; do
+      [ $SECONDS -ge $end ] && { echo "timeout waiting for $n" >&2; exit 124; }; sleep 2
+    done
+  done; "$0" status "$@" ;;
+result) cat "$S/$1/out" 2>/dev/null || echo "(no output yet)";;
+peek)   rex capture -b "$(cat "$S/$1/block")" --trim | tail -n "${2:-40}";;
+send)   rex send -b "$(cat "$S/$1/block")" "$2" && rex send-key -b "$(cat "$S/$1/block")" enter;;
+clean)  for n in "$@"; do rex block close "$(cat "$S/$n/block")" 2>/dev/null || true; rm -rf "${S:?}/$n"; done ;;
+*) echo "usage: rex-orch spawn|status|wait|result|peek|send|clean" >&2; exit 2;;
+esac
