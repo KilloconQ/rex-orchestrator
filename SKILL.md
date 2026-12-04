@@ -21,7 +21,7 @@ Helper: `~/.claude/skills/rex-orchestrator/rex-orch` (requires running inside Re
 
 `rex do ~/.claude/skills/rex-orchestrator/orch.lua --args '{"tasks":[{"name":"a","dir":"/repo","prompt":"...","worktree":true},{"name":"b",...}],"timeout":1800}'`
 
-Opens one tab per task, runs `claude -p` in each, waits on `terminal.child_exited` for all, returns `[{name,dir,exit_code,output}]` (`timeout:true` if unfinished). Optional args: `claude`, `flags`. Run it with `run_in_background` and review each worktree diff afterwards. Use `rex-orch` below only when you need steering.
+Opens one tab per task, runs `claude -p` in each, waits on `terminal.child_exited` for all, returns `[{name,dir,exit_code,output}]` (`timeout:true` if unfinished). Optional args: `claude`, `flags`. Workers inherit the caller's `PATH`. Run it with `run_in_background` and review each worktree diff afterwards. Use `rex-orch` below only when you need steering.
 
 ## Interactive workers (`rex-orch`, shell)
 
